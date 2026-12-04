@@ -1,0 +1,2490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Brawl Prix: Starr Park F1</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Brawl-style display font & clean UI font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Lilita+One&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f172a;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        .brawl-font {
+            font-family: 'Lilita One', cursive, sans-serif;
+            letter-spacing: 0.03em;
+            text-shadow: 0 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+        }
+        .brawl-box {
+            border: 3px solid #000000;
+            box-shadow: 0 4px 0 #000000;
+        }
+        .brawl-btn {
+            border: 3px solid #000000;
+            box-shadow: 0 4px 0 #000000;
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .brawl-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #000000;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        /* Custom scrollbar for Garage modal */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #facc15;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-slate-950 text-white">
+
+    <!-- Main Full-Screen Racing Canvas -->
+    <canvas id="gameCanvas" tabindex="0"></canvas>
+
+    <!-- Top Race HUD Overlay -->
+    <div id="raceHud" class="fixed top-0 left-0 right-0 z-10 p-2 sm:p-3 pointer-events-none flex flex-col gap-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <!-- Left Cluster: Position, Lap, Weather & Tire Status -->
+            <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+                <!-- Position Badge -->
+                <div class="bg-yellow-400 text-black px-2.5 py-1 rounded-xl brawl-box flex items-baseline gap-0.5">
+                    <span id="hudPos" class="brawl-font text-xl sm:text-2xl text-white">1st</span>
+                    <span class="text-[10px] font-black text-slate-900">/8</span>
+                </div>
+
+                <!-- Lap Counter (6 Laps) -->
+                <div class="bg-slate-900/90 text-white px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-1.5">
+                    <span class="text-[10px] font-black text-yellow-400">LAP</span>
+                    <span id="hudLap" class="font-black text-xs sm:text-sm">1 / 6</span>
+                </div>
+
+                <!-- Weather Indicator -->
+                <div id="hudWeatherBadge" class="bg-sky-500/90 text-white px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-1 text-[11px] font-black">
+                    <span id="hudWeatherIcon">☀️</span>
+                    <span id="hudWeatherText">DRY</span>
+                </div>
+
+                <!-- Active Tire Compound & Wear -->
+                <div id="hudTireBadge" class="bg-slate-900/90 text-white px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-1.5 text-[11px] font-black">
+                    <span id="hudTireDot" class="w-3 h-3 rounded-full bg-red-500 border border-white inline-block"></span>
+                    <span id="hudTireName">SOFT</span>
+                    <span id="hudTireWear" class="text-emerald-400">100%</span>
+                </div>
+            </div>
+
+            <!-- Center Cluster: Super Gauge & ERS Battery System -->
+            <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+                <!-- Brawl / F1 Super Charge Bar -->
+                <button id="hudSuperBtn" title="Activate Super [A] or [Space]" class="bg-slate-900/95 hover:bg-slate-800 px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-2 transition">
+                    <span class="text-xs font-black text-amber-400">⚡ SUPER [A]</span>
+                    <div class="w-16 sm:w-24 h-3 bg-slate-800 rounded-full overflow-hidden border border-black">
+                        <div id="hudSuperBar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-100" style="width: 0%"></div>
+                    </div>
+                    <span id="hudSuperPct" class="text-[11px] font-black text-white w-8 text-right">0%</span>
+                </button>
+
+                <!-- ERS Battery Mode Selector -->
+                <div class="bg-slate-900/95 px-2 py-1 rounded-xl border-2 border-black shadow flex items-center gap-1.5">
+                    <div class="flex items-center gap-1">
+                        <span class="text-[11px] font-black text-cyan-400">🔋</span>
+                        <span id="hudBatteryPct" class="text-[11px] font-black text-cyan-300 w-8">100%</span>
+                    </div>
+                    <div class="flex items-center gap-0.5 bg-slate-800 p-0.5 rounded-lg border border-slate-700">
+                        <button data-ers="SLOW" class="ers-mode-btn px-1.5 py-0.5 rounded text-[10px] font-black text-slate-300 hover:text-white" title="Slowest: +1% battery every 2s">SLOW</button>
+                        <button data-ers="MED" class="ers-mode-btn px-1.5 py-0.5 rounded text-[10px] font-black bg-cyan-400 text-black" title="Middle-fast: +2% battery every 10s">MED</button>
+                        <button data-ers="FAST" class="ers-mode-btn px-1.5 py-0.5 rounded text-[10px] font-black text-slate-300 hover:text-white" title="Fastest: -2% battery every 1s">FAST</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Cluster: Pit Call, Auto-Play, Pad Toggle, Garage -->
+            <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+                <!-- Pit Stop Call Button -->
+                <button id="pitCallBtn" class="bg-slate-800 hover:bg-slate-700 text-white font-black text-[11px] px-2.5 py-1 rounded-xl border-2 border-black shadow active:translate-y-0.5 transition flex items-center gap-1">
+                    <span>🔧 BOX [P]</span>
+                    <span id="pitCallStatus" class="bg-slate-600 text-[10px] px-1.5 py-0.2 rounded">OFF</span>
+                </button>
+
+                <!-- Auto-Play Mode Toggle -->
+                <button id="autoPlayBtn" class="bg-slate-800 hover:bg-slate-700 text-white font-black text-[11px] px-2.5 py-1 rounded-xl border-2 border-black shadow active:translate-y-0.5 transition">
+                    🤖 AUTO: OFF
+                </button>
+
+                <!-- Toggle On-Screen Arcade / iPad Remote Control -->
+                <button id="toggleControlsBtn" class="bg-cyan-400 hover:bg-cyan-300 text-black font-black text-[11px] px-2.5 py-1 rounded-xl border-2 border-black shadow active:translate-y-0.5 transition">
+                    🎮 PAD: ON
+                </button>
+
+                <!-- Open Garage (Drivers & Tires) -->
+                <button id="openGarageBtn" class="bg-yellow-400 hover:bg-yellow-300 text-black font-black text-[11px] px-2.5 py-1 rounded-xl border-2 border-black shadow active:translate-y-0.5 transition">
+                    🏎️ GARAGE
+                </button>
+            </div>
+        </div>
+
+        <!-- Secondary Status Strip: Pit Strategy Tire Selector, Speedometer & Pit Limiter Alert -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <!-- Quick Next-Tire Selector (Always handy before pitting!) -->
+            <div id="nextTireBar" class="pointer-events-auto bg-slate-900/90 px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-1.5 text-[10px] font-black">
+                <span class="text-slate-300">NEXT PIT TIRE:</span>
+                <button data-next-tire="SOFT" class="next-tire-btn px-2 py-0.5 rounded-lg border border-black bg-red-600 text-white ring-2 ring-yellow-300">🔴 SOFT</button>
+                <button data-next-tire="MEDIUM" class="next-tire-btn px-2 py-0.5 rounded-lg border border-black bg-yellow-400 text-black opacity-75">🟡 MED</button>
+                <button data-next-tire="HARD" class="next-tire-btn px-2 py-0.5 rounded-lg border border-black bg-slate-100 text-black opacity-75">⚪ HARD</button>
+                <button data-next-tire="RAIN" class="next-tire-btn px-2 py-0.5 rounded-lg border border-black bg-blue-500 text-white opacity-75">🔵 RAIN</button>
+            </div>
+
+            <!-- Pit Speed Limiter / Active Status Alert -->
+            <div id="pitLimiterBanner" class="hidden bg-amber-400 text-black font-black text-xs px-3 py-1 rounded-xl border-2 border-black shadow animate-pulse">
+                ⚠️ PIT LANE: 25% SPEED LIMIT ACTIVE — STOP IN YOUR HIGHLIGHTED PIT BOX!
+            </div>
+
+            <!-- Speedometer & Driver Badge -->
+            <div class="pointer-events-auto bg-slate-900/90 px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-2 text-[11px] font-black ml-auto">
+                <span id="hudDriverName" class="text-yellow-400">MAX</span>
+                <span class="text-slate-500">|</span>
+                <span id="hudSpeed" class="text-white">0 KM/H</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Click-to-Focus Prompt for Iframe Preview -->
+    <div id="focusPromptBanner" class="fixed top-24 left-1/2 -translate-x-1/2 z-20 pointer-events-auto bg-yellow-400/95 text-black font-black text-xs sm:text-sm px-4 py-1.5 rounded-full border-2 border-black shadow-lg cursor-pointer animate-bounce whitespace-nowrap">
+        🎮 CLICK ANYWHERE OR USE CONTROLS BELOW TO DRIVE!
+    </div>
+
+    <!-- Countdown Banner -->
+    <div id="countdownBanner" class="hidden fixed inset-0 z-20 pointer-events-none flex items-center justify-center">
+        <div id="countdownText" class="brawl-font text-7xl sm:text-9xl text-yellow-400 drop-shadow-2xl">3</div>
+    </div>
+
+    <!-- Interactive Pit Stop Mini-Game Overlay (Appears when stopped in your Pit Box) -->
+    <div id="pitStopOverlay" class="hidden fixed inset-0 z-20 pointer-events-none flex items-center justify-center p-4">
+        <div class="pointer-events-auto bg-slate-900/95 border-4 border-yellow-400 rounded-3xl p-5 max-w-sm w-full text-center shadow-2xl">
+            <div class="text-xs font-black text-yellow-400 uppercase tracking-wider mb-1">F1 PIT CREW SERVICE</div>
+            <h2 class="brawl-font text-3xl text-white mb-2">CHANGING TIRES!</h2>
+            <p id="pitStopTireLabel" class="text-xs font-bold text-cyan-300 mb-3">FITTING NEW RED SOFT TIRES...</p>
+            <div class="w-full h-5 bg-slate-800 rounded-full overflow-hidden border-2 border-black mb-3">
+                <div id="pitStopProgressBar" class="h-full bg-gradient-to-r from-green-400 to-emerald-500 transition-all duration-75" style="width: 0%"></div>
+            </div>
+            <button id="pitBoltBtn" class="w-full bg-yellow-400 hover:bg-yellow-300 active:translate-y-0.5 text-black font-black text-sm py-2.5 rounded-2xl border-2 border-black shadow">
+                🔩 TAP OR PRESS [A] FOR FAST WHEEL-GUN!
+            </button>
+        </div>
+    </div>
+
+    <!-- Always-Accessible Mouse & Touch Arcade Controller for Preview / iPad -->
+    <div id="previewControls" class="fixed bottom-3 left-3 right-3 z-20 flex items-end justify-between gap-2 pointer-events-none select-none">
+        <!-- Left Steering Controls (Tap Arrows + Drag Touch Pad for iPad) -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button data-code="ArrowLeft" data-key="ArrowLeft" data-hold="true" class="arcade-ctrl-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900/85 hover:bg-slate-800 active:bg-yellow-400 active:text-black text-white font-black text-2xl border-3 border-black shadow-xl flex flex-col items-center justify-center touch-none">
+                <span>◀</span>
+                <span class="text-[10px] tracking-wider">LEFT</span>
+            </button>
+            <button data-code="ArrowRight" data-key="ArrowRight" data-hold="true" class="arcade-ctrl-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900/85 hover:bg-slate-800 active:bg-yellow-400 active:text-black text-white font-black text-2xl border-3 border-black shadow-xl flex flex-col items-center justify-center touch-none">
+                <span>▶</span>
+                <span class="text-[10px] tracking-wider">RIGHT</span>
+            </button>
+        </div>
+
+        <!-- Center Quick-Action Buttons (Super, ERS, Pit) -->
+        <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pointer-events-auto mb-1">
+            <button data-code="KeyA" data-key="a" data-hold="false" class="arcade-ctrl-btn px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-gradient-to-b from-amber-400 to-orange-500 active:scale-95 text-black font-black text-xs sm:text-sm border-2 border-black shadow-lg touch-none">
+                ⚡ SUPER [A]
+            </button>
+            <button data-code="KeyE" data-key="e" data-hold="false" class="arcade-ctrl-btn px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-cyan-400 active:scale-95 text-black font-black text-xs sm:text-sm border-2 border-black shadow-lg touch-none">
+                🔋 ERS [E]
+            </button>
+            <button data-code="KeyP" data-key="p" data-hold="false" class="arcade-ctrl-btn px-3 py-2.5 sm:px-4 sm:py-3 rounded-2xl bg-indigo-500 active:scale-95 text-white font-black text-xs sm:text-sm border-2 border-black shadow-lg touch-none">
+                🔧 PIT [P]
+            </button>
+        </div>
+
+        <!-- Right Pedals (Brake, Drift, Gas) -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button data-code="ArrowDown" data-key="ArrowDown" data-hold="true" class="arcade-ctrl-btn w-14 h-16 sm:w-16 sm:h-20 rounded-2xl bg-red-600/90 active:bg-red-400 text-white font-black text-xs border-3 border-black shadow-xl flex flex-col items-center justify-center touch-none">
+                <span class="text-lg">🛑</span>
+                <span>BRAKE</span>
+            </button>
+            <button data-code="ShiftLeft" data-key="Shift" data-hold="true" class="arcade-ctrl-btn w-14 h-16 sm:w-16 sm:h-20 rounded-2xl bg-purple-600/90 active:purple-400 text-white font-black text-xs border-3 border-black shadow-xl flex flex-col items-center justify-center touch-none">
+                <span class="text-lg">🔥</span>
+                <span>DRIFT</span>
+            </button>
+            <button data-code="ArrowUp" data-key="ArrowUp" data-hold="true" class="arcade-ctrl-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-green-500/95 active:bg-green-300 active:text-black text-white font-black text-xs border-3 border-black shadow-xl flex flex-col items-center justify-center touch-none">
+                <span class="text-xl">🚀</span>
+                <span>GAS</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Garage / Driver & Starting Tire Selection Modal -->
+    <div id="startModal" class="hidden fixed inset-0 z-30 flex flex-col justify-between bg-gradient-to-b from-indigo-950/85 via-slate-950/80 to-indigo-950/90 backdrop-blur-sm p-3 sm:p-5 overflow-y-auto">
+        <div class="w-full max-w-5xl mx-auto my-auto bg-slate-900/95 rounded-3xl brawl-box p-4 sm:p-5 text-white shadow-2xl">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b-2 border-indigo-800 pb-2">
+                <div>
+                    <div class="inline-block bg-yellow-400 text-black font-black text-[10px] px-2.5 py-0.5 rounded-full uppercase tracking-wider border-2 border-black mb-0.5">
+                        6-Lap F1 Championship &bull; Pit Strategy &bull; ERS Battery
+                    </div>
+                    <h1 class="brawl-font text-2xl sm:text-4xl text-yellow-400 tracking-wide">BRAWL PRIX: F1 GARAGE</h1>
+                </div>
+                <div class="flex items-center gap-2 self-start sm:self-center">
+                    <div class="flex gap-1.5 bg-indigo-950 p-1 rounded-2xl border-2 border-indigo-800">
+                        <button data-filter="all" class="roster-filter-btn px-3 py-1 rounded-xl font-black text-xs bg-yellow-400 text-black">ALL (12)</button>
+                        <button data-filter="brawl" class="roster-filter-btn px-3 py-1 rounded-xl font-black text-xs text-indigo-200 hover:text-white">BRAWL STARS</button>
+                        <button data-filter="f1" class="roster-filter-btn px-3 py-1 rounded-xl font-black text-xs text-indigo-200 hover:text-white">F1 LEGENDS</button>
+                    </div>
+                    <button id="closeGarageBtn" class="bg-slate-800 hover:bg-slate-700 text-white font-black text-xs px-3 py-2 rounded-xl border-2 border-black">✕</button>
+                </div>
+            </div>
+
+            <!-- Driver Grid -->
+            <div id="driverGrid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 mb-3">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Starting Tire Compound Selector -->
+            <div class="bg-indigo-950/90 rounded-2xl p-2.5 border-2 border-indigo-800 mb-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <span class="font-black text-xs sm:text-sm text-yellow-300 uppercase">Choose Starting Tire Compound (6-Lap Race):</span>
+                    <span class="text-[11px] font-bold text-cyan-300">🌧️ Rain rolls in around Lap 3! Box for Blue Rain tires when wet!</span>
+                </div>
+                <div id="startTireGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Selected Driver Details + Start Button -->
+            <div class="flex flex-col lg:flex-row items-center justify-between gap-3 bg-indigo-950/90 rounded-2xl p-3 border-2 border-indigo-800">
+                <div class="flex items-center gap-3 w-full lg:w-auto">
+                    <canvas id="previewPortrait" width="60" height="60" class="rounded-2xl border-3 border-black bg-indigo-900 shrink-0"></canvas>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="detailName" class="brawl-font text-xl text-yellow-400">MAX</span>
+                            <span id="detailTeamBadge" class="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded-lg border border-black">BRAWL STARS</span>
+                            <span id="detailSuperName" class="bg-amber-500 text-black text-[10px] font-black px-2 py-0.5 rounded-lg border border-black">SUPER: HYPER ENERGY</span>
+                        </div>
+                        <p id="detailDesc" class="text-xs text-indigo-200 mt-0.5">Unleashes a massive speed surge and leaves an electric slipstream.</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-end">
+                    <div class="hidden xl:block text-right text-[11px] text-indigo-300 font-bold">
+                        <div>ARROWS / W,S: Drive &bull; SHIFT: Drift &bull; E: ERS Mode</div>
+                        <div>A / SPACE: Super &bull; P: Pit Stop &bull; O: Auto-Play</div>
+                    </div>
+                    <button id="startRaceBtn" class="w-full lg:w-auto bg-gradient-to-b from-green-400 to-green-600 hover:from-green-300 hover:to-green-500 text-white brawl-font text-2xl sm:text-3xl px-7 py-2 rounded-2xl brawl-btn">
+                        RACE NOW!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Finish Podium / Results Modal -->
+    <div id="finishModal" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border-4 border-yellow-400 rounded-3xl p-6 max-w-lg w-full text-center shadow-2xl">
+            <div class="text-xs font-black text-yellow-400 uppercase tracking-widest mb-1">6-LAP STARR PARK GRAND PRIX</div>
+            <h2 id="finishTitle" class="brawl-font text-4xl sm:text-5xl text-white mb-2">1st PLACE!</h2>
+            <p id="finishSubtitle" class="text-sm font-bold text-indigo-200 mb-4">Trophy Road Champion at Starr Park F1!</p>
+            <div id="standingsList" class="bg-slate-950/90 rounded-2xl p-3 border-2 border-indigo-900 text-left space-y-1.5 mb-5 max-h-60 overflow-y-auto">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="flex gap-3 justify-center">
+                <button id="openGarageFromFinishBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm px-5 py-3 rounded-2xl brawl-btn">
+                    🏎️ CHANGE DRIVER
+                </button>
+                <button id="playAgainBtn" class="bg-gradient-to-b from-green-400 to-green-600 hover:from-green-300 hover:to-green-500 text-white brawl-font text-2xl px-7 py-2.5 rounded-2xl brawl-btn">
+                    RACE AGAIN!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // =========================================================================
+    // 1. WEB AUDIO SOUND SYNTHESIZER (No external URLs needed)
+    // =========================================================================
+    const sound = {
+        ctx: null,
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        },
+        playTone(freq, type = 'sawtooth', duration = 0.15, vol = 0.08, endFreq = null) {
+            if (!this.ctx) return;
+            try {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+                gain.gain.setValueAtTime(vol, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration);
+            } catch (e) {}
+        },
+        boost() { this.playTone(320, 'sawtooth', 0.35, 0.1, 780); },
+        superPower() {
+            this.playTone(440, 'square', 0.15, 0.1, 880);
+            setTimeout(() => this.playTone(660, 'sawtooth', 0.3, 0.1, 1180), 90);
+        },
+        wheelGun() { this.playTone(580, 'square', 0.07, 0.07, 420); },
+        lap() {
+            this.playTone(523.25, 'triangle', 0.12, 0.1);
+            setTimeout(() => this.playTone(783.99, 'triangle', 0.25, 0.1), 110);
+        },
+        pickup() { this.playTone(620, 'sine', 0.14, 0.08, 960); }
+    };
+
+    // =========================================================================
+    // 2. GAME DATA: 12 DRIVERS (BRAWL STARS + F1 LEGENDS) & TIRE COMPOUNDS
+    // =========================================================================
+    const TOTAL_LAPS = 6;
+    const PIT_SPEED_RATIO = 0.25; // Strict 25% pit lane speed limit
+
+    const TIRE_COMPOUNDS = {
+        SOFT: {
+            id: 'SOFT',
+            name: 'RED SOFT',
+            short: 'SOFT',
+            color: '#ef4444',
+            textColor: '#ffffff',
+            speedMult: 1.08,
+            gripMult: 1.14,
+            wearRate: 2.35,      // Worst physical durability (~2 laps)
+            wetGrip: 0.56,
+            desc: 'Fastest speed & cornering, worst physical durability (~2 laps).'
+        },
+        MEDIUM: {
+            id: 'MEDIUM',
+            name: 'YELLOW MED',
+            short: 'MED',
+            color: '#facc15',
+            textColor: '#000000',
+            speedMult: 1.00,
+            gripMult: 1.02,
+            wearRate: 1.25,      // Medium physical durability (~3.5 laps)
+            wetGrip: 0.60,
+            desc: 'Balanced F1 pace and medium physical durability (~3.5 laps).'
+        },
+        HARD: {
+            id: 'HARD',
+            name: 'WHITE HARD',
+            short: 'HARD',
+            color: '#f8fafc',
+            textColor: '#000000',
+            speedMult: 0.93,
+            gripMult: 0.94,
+            wearRate: 0.58,      // Best physical durability (all 6 laps)
+            wetGrip: 0.54,
+            desc: 'Slowest top speed, best physical durability (lasts 6 laps).'
+        },
+        RAIN: {
+            id: 'RAIN',
+            name: 'BLUE RAIN',
+            short: 'RAIN',
+            color: '#3b82f6',
+            textColor: '#ffffff',
+            speedMult: 0.90,
+            gripMult: 0.92,
+            wearRate: 1.45,      // Wears faster on dry asphalt
+            wetGrip: 1.12,       // Essential grip when raining!
+            desc: 'Full wet tread! Best grip in rainy weather; wears fast on dry track.'
+        }
+    };
+
+    const ERS_MODES = {
+        SLOW: {
+            id: 'SLOW',
+            label: 'SLOW',
+            speedMult: 0.89,
+            deltaPerSec: 0.5,    // Gains +1% every 2 seconds
+            desc: 'Harvest Mode: +1% battery every 2s'
+        },
+        MED: {
+            id: 'MED',
+            label: 'MED',
+            speedMult: 1.00,
+            deltaPerSec: 0.2,    // Gains +2% every 10 seconds
+            desc: 'Balanced Mode: +2% battery every 10s'
+        },
+        FAST: {
+            id: 'FAST',
+            label: 'FAST',
+            speedMult: 1.14,
+            deltaPerSec: -2.0,   // Wastes -2% every 1 second
+            desc: 'Overtake Mode: -2% battery every 1s'
+        }
+    };
+
+    const DRIVERS = [
+        // --- 6 BRAWL STARS CHARACTERS ---
+        {
+            id: 'max',
+            category: 'brawl',
+            name: 'MAX',
+            team: 'STARR ENERGY GP',
+            primary: '#ef4444',
+            secondary: '#facc15',
+            accent: '#38bdf8',
+            topSpeed: 560,
+            handling: 3.3,
+            superName: 'HYPER ENERGY',
+            superType: 'speed',
+            desc: 'Unleashes an electric speed surge and boosts nearby slipstream.',
+            avatarType: 'max'
+        },
+        {
+            id: 'spike',
+            category: 'brawl',
+            name: 'SPIKE',
+            team: 'CACTUS SCUDERIA',
+            primary: '#22c55e',
+            secondary: '#a855f7',
+            accent: '#ef4444',
+            topSpeed: 530,
+            handling: 3.65,
+            superName: 'NEEDLE GRENADE',
+            superType: 'hazard',
+            desc: 'Fires cactus needles that slow nearby rivals and locks cornering grip.',
+            avatarType: 'spike'
+        },
+        {
+            id: 'primo',
+            category: 'brawl',
+            name: 'EL PRIMO',
+            team: 'LUCHA RACING',
+            primary: '#3b82f6',
+            secondary: '#facc15',
+            accent: '#ef4444',
+            topSpeed: 550,
+            handling: 3.15,
+            superName: 'FLYING ELBOW',
+            superType: 'slam',
+            desc: 'Slams rivals away with a lucha shockwave and surges forward!',
+            avatarType: 'primo'
+        },
+        {
+            id: 'crow',
+            category: 'brawl',
+            name: 'CROW',
+            team: 'RETROPOLIS F1',
+            primary: '#1e293b',
+            secondary: '#a855f7',
+            accent: '#4ade80',
+            topSpeed: 545,
+            handling: 3.55,
+            superName: 'POISON SWOOP',
+            superType: 'hazard',
+            desc: 'Toxic daggers slow trailing cars while Crow dives through apexes.',
+            avatarType: 'crow'
+        },
+        {
+            id: 'leon',
+            category: 'brawl',
+            name: 'LEON',
+            team: 'CHAMELEON GP',
+            primary: '#10b981',
+            secondary: '#38bdf8',
+            accent: '#facc15',
+            topSpeed: 548,
+            handling: 3.45,
+            superName: 'SMOKE BOMB',
+            superType: 'stealth',
+            desc: 'Turns invisible to phase right through rivals with a speed boost!',
+            avatarType: 'leon'
+        },
+        {
+            id: 'colt',
+            category: 'brawl',
+            name: 'COLT',
+            team: 'SHERIFF MOTORS',
+            primary: '#dc2626',
+            secondary: '#3b82f6',
+            accent: '#facc15',
+            topSpeed: 555,
+            handling: 3.25,
+            superName: 'BULLET STORM',
+            superType: 'speed',
+            desc: 'Twin-revolver turbo fire blasts straight-line velocity to the limit.',
+            avatarType: 'colt'
+        },
+        // --- 6 REAL FORMULA 1 LEGENDS ---
+        {
+            id: 'verstappen',
+            category: 'f1',
+            name: 'VERSTAPPEN',
+            team: 'RED BULL RACING',
+            primary: '#1e3a8a',
+            secondary: '#ef4444',
+            accent: '#facc15',
+            topSpeed: 562,
+            handling: 3.45,
+            superName: 'DUTCH LION DRS',
+            superType: 'speed',
+            desc: 'Unmatched apex precision and extreme DRS straight-line velocity.',
+            avatarType: 'f1_rbr'
+        },
+        {
+            id: 'hamilton',
+            category: 'f1',
+            name: 'HAMILTON',
+            team: 'SCUDERIA FERRARI',
+            primary: '#dc2626',
+            secondary: '#facc15',
+            accent: '#ffffff',
+            topSpeed: 556,
+            handling: 3.50,
+            superName: 'HAMMER TIME',
+            superType: 'tire_save',
+            desc: 'Qualifying-lap speed surge plus restores +15% tire physical life!',
+            avatarType: 'f1_ham'
+        },
+        {
+            id: 'leclerc',
+            category: 'f1',
+            name: 'LECLERC',
+            team: 'SCUDERIA FERRARI',
+            primary: '#b91c1c',
+            secondary: '#ffffff',
+            accent: '#facc15',
+            topSpeed: 558,
+            handling: 3.48,
+            superName: 'MONACO MAGIC',
+            superType: 'speed',
+            desc: 'Razor-sharp street-circuit cornering and Tifosi straightaway boost.',
+            avatarType: 'f1_lec'
+        },
+        {
+            id: 'norris',
+            category: 'f1',
+            name: 'NORRIS',
+            team: 'MCLAREN F1 TEAM',
+            primary: '#f97316',
+            secondary: '#0f172a',
+            accent: '#38bdf8',
+            topSpeed: 555,
+            handling: 3.52,
+            superName: 'PAPAYA OVERDRIVE',
+            superType: 'speed',
+            desc: 'Late-braking confidence and rapid papaya corner-exit acceleration.',
+            avatarType: 'f1_nor'
+        },
+        {
+            id: 'alonso',
+            category: 'f1',
+            name: 'ALONSO',
+            team: 'ASTON MARTIN F1',
+            primary: '#047857',
+            secondary: '#bef264',
+            accent: '#ffffff',
+            topSpeed: 548,
+            handling: 3.60,
+            superName: 'EL PLAN DEFENSE',
+            superType: 'slam',
+            desc: 'Wide-car defensive shockwave blocks overtakes and launches exits.',
+            avatarType: 'f1_alo'
+        },
+        {
+            id: 'sainz',
+            category: 'f1',
+            name: 'SAINZ',
+            team: 'WILLIAMS RACING',
+            primary: '#1d4ed8',
+            secondary: '#38bdf8',
+            accent: '#ef4444',
+            topSpeed: 550,
+            handling: 3.48,
+            superName: 'SMOOTH OPERATOR',
+            superType: 'tire_save',
+            desc: 'Silky tire management (+18% tire life) and clean exit boost.',
+            avatarType: 'f1_sai'
+        }
+    ];
+
+    // =========================================================================
+    // 3. CIRCUIT GEOMETRY, PIT LANE, 8 TEAM PIT BOXES & PIT EXIT BLOCKER
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Control points forming an exciting F1 Grand Prix loop with a long main straight
+    const TRACK_CONTROL_POINTS = [
+        { x: -1100, y: 650 },  // Start of Main Straight
+        { x: -350,  y: 650 },  // Mid Main Straight (Start/Finish & Pit Lane parallel)
+        { x: 450,   y: 650 },  // End of Main Straight
+        { x: 1150,  y: 650 },  // Turn 1 Braking Zone
+        { x: 1450,  y: 350 },  // Turn 1-2 Sweeper
+        { x: 1380,  y: -150 }, // Back-right Hairpin Entry
+        { x: 920,   y: -380 }, // Chicane In
+        { x: 520,   y: -120 }, // Chicane Out
+        { x: 120,   y: -580 }, // Starr Park Stadium Curve
+        { x: -520,  y: -640 }, // Fast Esses 1
+        { x: -1020, y: -360 }, // Fast Esses 2
+        { x: -1450, y: -50 },  // Parabolica Entry
+        { x: -1450, y: 420 }   // Final Corner onto Main Straight
+    ];
+
+    const TRACK_HALF_WIDTH = 135;
+    let trackSamples = [];
+    let totalTrackLength = 0;
+
+    // Pit Lane Geometry (Runs parallel below the Main Straight y = 650)
+    const PIT_LANE = {
+        entryX: -980,
+        exitX: 960,
+        y: 880,
+        halfWidth: 44,
+        blockerX: 885, // Pit exit blocker gate location
+        boxes: []
+    };
+
+    function catmullRom(p0, p1, p2, p3, t) {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return {
+            x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+            y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+        };
+    }
+
+    function buildTrackSpline() {
+        trackSamples = [];
+        const n = TRACK_CONTROL_POINTS.length;
+        const stepsPerSegment = 55;
+        let accumDist = 0;
+        let prevPt = null;
+
+        for (let i = 0; i < n; i++) {
+            const p0 = TRACK_CONTROL_POINTS[(i - 1 + n) % n];
+            const p1 = TRACK_CONTROL_POINTS[i];
+            const p2 = TRACK_CONTROL_POINTS[(i + 1) % n];
+            const p3 = TRACK_CONTROL_POINTS[(i + 2) % n];
+
+            for (let s = 0; s < stepsPerSegment; s++) {
+                const t = s / stepsPerSegment;
+                const pt = catmullRom(p0, p1, p2, p3, t);
+                if (prevPt) {
+                    accumDist += Math.hypot(pt.x - prevPt.x, pt.y - prevPt.y);
+                }
+                trackSamples.push({ x: pt.x, y: pt.y, dist: accumDist, nx: 0, ny: 0, angle: 0 });
+                prevPt = pt;
+            }
+        }
+
+        const first = trackSamples[0];
+        totalTrackLength = accumDist + Math.hypot(first.x - prevPt.x, first.y - prevPt.y);
+
+        // Compute tangents and outward normals
+        for (let i = 0; i < trackSamples.length; i++) {
+            const prev = trackSamples[(i - 1 + trackSamples.length) % trackSamples.length];
+            const next = trackSamples[(i + 1) % trackSamples.length];
+            const dx = next.x - prev.x;
+            const dy = next.y - prev.y;
+            const len = Math.hypot(dx, dy) || 1;
+            trackSamples[i].angle = Math.atan2(dy, dx);
+            trackSamples[i].nx = -dy / len;
+            trackSamples[i].ny = dx / len;
+        }
+    }
+
+    function getClosestTrackInfo(x, y) {
+        let bestIdx = 0;
+        let bestDistSq = Infinity;
+        for (let i = 0; i < trackSamples.length; i++) {
+            const dx = x - trackSamples[i].x;
+            const dy = y - trackSamples[i].y;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < bestDistSq) {
+                bestDistSq = dSq;
+                bestIdx = i;
+            }
+        }
+        return {
+            sample: trackSamples[bestIdx],
+            index: bestIdx,
+            dist: Math.sqrt(bestDistSq)
+        };
+    }
+
+    function isPointInPitLane(x, y) {
+        // Pit entry diagonal chute (-1060.. -820), straight pit lane (-820.. 860), pit exit chute (860.. 1040)
+        if (x >= -1060 && x <= -820) {
+            const t = (x - (-1060)) / 240;
+            const centerY = 690 + t * (PIT_LANE.y - 690);
+            return Math.abs(y - centerY) <= PIT_LANE.halfWidth + 14;
+        }
+        if (x > -820 && x < 860) {
+            return Math.abs(y - PIT_LANE.y) <= PIT_LANE.halfWidth + 10;
+        }
+        if (x >= 860 && x <= 1040) {
+            const t = (x - 860) / 180;
+            const centerY = PIT_LANE.y + t * (690 - PIT_LANE.y);
+            return Math.abs(y - centerY) <= PIT_LANE.halfWidth + 14;
+        }
+        return false;
+    }
+
+    // =========================================================================
+    // 4. GAME STATE, RACERS, ITEMS, WEATHER & PIT BLOCKER STATE
+    // =========================================================================
+    let gameState = 'RACING'; // 'MENU', 'COUNTDOWN', 'RACING', 'FINISHED'
+    let countdownValue = 0;
+    let lastTimestamp = performance.now();
+    let raceTime = 0;
+
+    let selectedDriverId = 'max';
+    let selectedStartTire = 'SOFT';
+    let nextPitTire = 'MEDIUM';
+    let rosterFilter = 'all';
+
+    let autoPlayEnabled = false;
+    let weatherState = 'DRY'; // 'DRY' or 'RAIN'
+    let rainIntensity = 0;    // 0 to 1
+    let raindrops = [];
+
+    let pitCallActive = false;
+    let activePitStopRacer = null;
+    let pitStopProgress = 0;
+
+    // Pit Exit Blocker Gate State (0 = open/raised, 1 = closed/blocking)
+    let pitBlockerClosedAmount = 0;
+    let pitBlockerReason = 'CLEAR';
+
+    let racers = [];
+    let powerCubes = [];
+    let boostPads = [];
+    let hazardSpikes = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    const keys = {};
+
+    const camera = {
+        x: -350,
+        y: 650,
+        zoom: 0.78
+    };
+
+    // =========================================================================
+    // 5. DRIVER PORTRAIT & F1 CAR CANVAS RENDERERS
+    // =========================================================================
+    function drawDriverPortrait(pCtx, driver, size) {
+        pCtx.save();
+        pCtx.clearRect(0, 0, size, size);
+
+        // Background badge
+        const grad = pCtx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, driver.primary);
+        grad.addColorStop(1, '#0f172a');
+        pCtx.fillStyle = grad;
+        pCtx.fillRect(0, 0, size, size);
+
+        const cx = size * 0.5;
+        const cy = size * 0.54;
+        const r = size * 0.34;
+
+        if (driver.category === 'f1') {
+            // Formula 1 Racing Helmet Portrait
+            pCtx.fillStyle = driver.primary;
+            pCtx.beginPath();
+            pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            pCtx.fill();
+            pCtx.lineWidth = 3;
+            pCtx.strokeStyle = '#000';
+            pCtx.stroke();
+
+            // Helmet stripe
+            pCtx.fillStyle = driver.secondary;
+            pCtx.fillRect(cx - r * 0.85, cy - r * 0.55, r * 1.7, r * 0.28);
+
+            // Tinted F1 Visor
+            pCtx.fillStyle = '#0f172a';
+            pCtx.beginPath();
+            pCtx.roundRect(cx - r * 0.75, cy - r * 0.22, r * 1.5, r * 0.52, 6);
+            pCtx.fill();
+
+            // Visor reflection
+            pCtx.fillStyle = driver.accent;
+            pCtx.beginPath();
+            pCtx.moveTo(cx - r * 0.55, cy - r * 0.1);
+            pCtx.lineTo(cx + r * 0.3, cy - r * 0.1);
+            pCtx.lineTo(cx + r * 0.1, cy + r * 0.12);
+            pCtx.lineTo(cx - r * 0.65, cy + r * 0.12);
+            pCtx.closePath();
+            pCtx.fill();
+        } else {
+            // Brawl Stars Character Stylized Portrait
+            if (driver.avatarType === 'spike') {
+                pCtx.fillStyle = '#22c55e';
+                pCtx.beginPath();
+                pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                pCtx.fill();
+                pCtx.lineWidth = 3;
+                pCtx.strokeStyle = '#000';
+                pCtx.stroke();
+                // Red flower on head
+                pCtx.fillStyle = '#ef4444';
+                pCtx.beginPath();
+                pCtx.arc(cx, cy - r * 0.92, r * 0.28, 0, Math.PI * 2);
+                pCtx.fill();
+                // Hollow eyes & mouth
+                pCtx.fillStyle = '#000';
+                pCtx.beginPath();
+                pCtx.arc(cx - r * 0.32, cy - r * 0.1, r * 0.16, 0, Math.PI * 2);
+                pCtx.arc(cx + r * 0.32, cy - r * 0.1, r * 0.16, 0, Math.PI * 2);
+                pCtx.arc(cx, cy + r * 0.32, r * 0.22, 0, Math.PI * 2);
+                pCtx.fill();
+            } else if (driver.avatarType === 'primo') {
+                // Blue Luchador Mask
+                pCtx.fillStyle = '#2563eb';
+                pCtx.beginPath();
+                pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                pCtx.fill();
+                pCtx.lineWidth = 3;
+                pCtx.strokeStyle = '#000';
+                pCtx.stroke();
+                // Gold forehead crest
+                pCtx.fillStyle = '#facc15';
+                pCtx.beginPath();
+                pCtx.moveTo(cx, cy - r * 0.85);
+                pCtx.lineTo(cx + r * 0.35, cy - r * 0.35);
+                pCtx.lineTo(cx - r * 0.35, cy - r * 0.35);
+                pCtx.closePath();
+                pCtx.fill();
+                // Eyes & fierce grin
+                pCtx.fillStyle = '#fff';
+                pCtx.fillRect(cx - r * 0.5, cy - r * 0.18, r * 0.35, r * 0.2);
+                pCtx.fillRect(cx + r * 0.15, cy - r * 0.18, r * 0.35, r * 0.2);
+                pCtx.fillStyle = '#fde047';
+                pCtx.fillRect(cx - r * 0.4, cy + r * 0.25, r * 0.8, r * 0.24);
+            } else if (driver.avatarType === 'crow') {
+                // Black Crow with Yellow Beak
+                pCtx.fillStyle = '#1e293b';
+                pCtx.beginPath();
+                pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                pCtx.fill();
+                pCtx.lineWidth = 3;
+                pCtx.strokeStyle = '#000';
+                pCtx.stroke();
+                // Yellow beak
+                pCtx.fillStyle = '#facc15';
+                pCtx.beginPath();
+                pCtx.moveTo(cx - r * 0.35, cy + r * 0.1);
+                pCtx.lineTo(cx + r * 0.45, cy + r * 0.2);
+                pCtx.lineTo(cx - r * 0.25, cy + r * 0.45);
+                pCtx.closePath();
+                pCtx.fill();
+                // Fierce white eye
+                pCtx.fillStyle = '#fff';
+                pCtx.beginPath();
+                pCtx.arc(cx - r * 0.15, cy - r * 0.18, r * 0.18, 0, Math.PI * 2);
+                pCtx.fill();
+            } else if (driver.avatarType === 'leon') {
+                // Green Chameleon Hoodie
+                pCtx.fillStyle = '#10b981';
+                pCtx.beginPath();
+                pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                pCtx.fill();
+                pCtx.lineWidth = 3;
+                pCtx.strokeStyle = '#000';
+                pCtx.stroke();
+                // Hoodie eyes on top
+                pCtx.fillStyle = '#facc15';
+                pCtx.beginPath();
+                pCtx.arc(cx - r * 0.45, cy - r * 0.65, r * 0.24, 0, Math.PI * 2);
+                pCtx.arc(cx + r * 0.45, cy - r * 0.65, r * 0.24, 0, Math.PI * 2);
+                pCtx.fill();
+                // Shadow face + lollipop stick
+                pCtx.fillStyle = '#0f172a';
+                pCtx.beginPath();
+                pCtx.arc(cx, cy + r * 0.1, r * 0.65, 0, Math.PI);
+                pCtx.fill();
+            } else {
+                // Max / Colt Hero Helmet & Visor
+                pCtx.fillStyle = driver.primary;
+                pCtx.beginPath();
+                pCtx.arc(cx, cy, r, 0, Math.PI * 2);
+                pCtx.fill();
+                pCtx.lineWidth = 3;
+                pCtx.strokeStyle = '#000';
+                pCtx.stroke();
+                pCtx.fillStyle = driver.secondary;
+                pCtx.fillRect(cx - r * 0.72, cy - r * 0.22, r * 1.44, r * 0.36);
+                pCtx.fillStyle = '#fde68a';
+                pCtx.fillRect(cx - r * 0.55, cy + r * 0.16, r * 1.1, r * 0.42);
+            }
+        }
+        pCtx.restore();
+    }
+
+    // =========================================================================
+    // 6. RACE INITIALIZATION & ENTITY SETUP
+    // =========================================================================
+    function createRacer(driver, index, isPlayer, startTireId) {
+        // Place cars on the starting grid behind the Start/Finish line (x = -350, y = 650)
+        const row = Math.floor(index / 2);
+        const col = index % 2;
+        const startX = -430 - row * 72;
+        const startY = 650 + (col === 0 ? -42 : 42);
+
+        return {
+            driver,
+            index,
+            isPlayer,
+            x: startX,
+            y: startY,
+            angle: 0,
+            speed: 0,
+            steerAngle: 0,
+            isDrifting: false,
+            driftCharge: 0,
+            boostTimer: 0,
+            superCharge: isPlayer ? 50 : 25, // Start with 50% super ready to build fast!
+            superActiveTimer: 0,
+            stealthTimer: 0,
+            spinTimer: 0,
+            // 6-Lap progress tracking
+            lap: 1,
+            maxProgressIdx: 0,
+            totalProgress: 0,
+            finished: false,
+            finishTime: 0,
+            // Tire Compound & Physical Wear (100% -> 0%)
+            tireCompound: startTireId,
+            tireWear: 100,
+            // ERS Battery System (100% -> 0%)
+            battery: 100,
+            ersMode: 'MED',
+            // Pit Lane & Pit Box assignment
+            inPitLane: false,
+            wantsPit: false,
+            pitBoxIndex: index,
+            pitServicedThisStop: false,
+            aiSkill: 0.91 + (index % 4) * 0.025
+        };
+    }
+
+    function setupCircuitProps() {
+        powerCubes = [];
+        boostPads = [];
+        hazardSpikes = [];
+
+        // Place Brawl Power Cubes and F1 DRS Boost Pads around the circuit
+        const step = Math.floor(trackSamples.length / 10);
+        for (let i = 1; i < 10; i++) {
+            const s = trackSamples[(i * step) % trackSamples.length];
+            const offset = (i % 2 === 0 ? 1 : -1) * 48;
+            if (i % 2 === 1) {
+                powerCubes.push({
+                    x: s.x + s.nx * offset,
+                    y: s.y + s.ny * offset,
+                    respawnTimer: 0
+                });
+            } else {
+                boostPads.push({
+                    x: s.x + s.nx * (-offset * 0.6),
+                    y: s.y + s.ny * (-offset * 0.6),
+                    angle: s.angle
+                });
+            }
+        }
+    }
+
+    function startRace() {
+        buildTrackSpline();
+        setupCircuitProps();
+
+        raceTime = 0;
+        weatherState = 'DRY';
+        rainIntensity = 0;
+        raindrops = [];
+        particles = [];
+        floatingTexts = [];
+        pitCallActive = false;
+        activePitStopRacer = null;
+        pitStopProgress = 0;
+        pitBlockerClosedAmount = 0;
+        document.getElementById('pitStopOverlay').classList.add('hidden');
+
+        // Pick player driver + 7 varied AI drivers (mix of Brawl Stars & F1 Legends)
+        const playerDriver = DRIVERS.find(d => d.id === selectedDriverId) || DRIVERS[0];
+        const otherDrivers = DRIVERS.filter(d => d.id !== playerDriver.id).slice(0, 7);
+        const gridDrivers = [playerDriver, ...otherDrivers];
+
+        racers = gridDrivers.map((drv, idx) => {
+            const aiTires = ['SOFT', 'MEDIUM', 'HARD', 'MEDIUM', 'SOFT', 'HARD', 'MEDIUM'];
+            const tire = idx === 0 ? selectedStartTire : aiTires[idx % aiTires.length];
+            return createRacer(drv, idx, idx === 0, tire);
+        });
+
+        // Build 8 individual team pit boxes along the parallel pit lane (-740 to +700)
+        PIT_LANE.boxes = racers.map((r, idx) => {
+            const boxX = -720 + idx * 195;
+            return {
+                index: idx,
+                x: boxX,
+                y: PIT_LANE.y,
+                driver: r.driver,
+                isPlayerBox: r.isPlayer
+            };
+        });
+
+        const player = racers[0];
+        camera.x = player.x;
+        camera.y = player.y;
+
+        updatePitCallUI();
+        updateNextTireUI();
+        updateERSUI();
+    }
+
+    // =========================================================================
+    // 7. INPUT & UI CONTROLS (KEYBOARD, MOUSE, IPAD TOUCH, ERS, PIT, AUTO-PLAY)
+    // =========================================================================
+    function setERSMode(mode) {
+        const player = racers[0];
+        if (!player || !ERS_MODES[mode]) return;
+        if (mode === 'FAST' && player.battery <= 1) {
+            addFloatingText(player.x, player.y - 35, 'LOW BATTERY!', '#ef4444');
+            return;
+        }
+        player.ersMode = mode;
+        updateERSUI();
+    }
+
+    function cycleERSMode() {
+        const player = racers[0];
+        if (!player) return;
+        const order = ['SLOW', 'MED', 'FAST'];
+        const next = order[(order.indexOf(player.ersMode) + 1) % order.length];
+        setERSMode(next);
+    }
+
+    function updateERSUI() {
+        const player = racers[0];
+        const mode = player ? player.ersMode : 'MED';
+        document.querySelectorAll('.ers-mode-btn').forEach(btn => {
+            const isSel = btn.dataset.ers === mode;
+            btn.classList.toggle('bg-cyan-400', isSel && mode === 'MED');
+            btn.classList.toggle('bg-emerald-400', isSel && mode === 'SLOW');
+            btn.classList.toggle('bg-orange-500', isSel && mode === 'FAST');
+            btn.classList.toggle('text-black', isSel);
+            btn.classList.toggle('text-slate-300', !isSel);
+        });
+    }
+
+    function togglePitCall(forceState = null) {
+        pitCallActive = forceState !== null ? forceState : !pitCallActive;
+        const player = racers[0];
+        if (player) player.wantsPit = pitCallActive;
+        updatePitCallUI();
+        if (pitCallActive && player) {
+            addFloatingText(player.x, player.y - 45, `BOX THIS LAP (${nextPitTire})`, '#facc15');
+        }
+    }
+
+    function updatePitCallUI() {
+        const btn = document.getElementById('pitCallBtn');
+        const status = document.getElementById('pitCallStatus');
+        if (pitCallActive) {
+            btn.classList.remove('bg-slate-800');
+            btn.classList.add('bg-amber-500', 'text-black');
+            status.textContent = 'BOX';
+            status.className = 'bg-black text-yellow-300 text-[10px] px-1.5 py-0.2 rounded';
+        } else {
+            btn.classList.add('bg-slate-800');
+            btn.classList.remove('bg-amber-500', 'text-black');
+            status.textContent = 'OFF';
+            status.className = 'bg-slate-600 text-[10px] px-1.5 py-0.2 rounded';
+        }
+    }
+
+    function updateNextTireUI() {
+        document.querySelectorAll('.next-tire-btn').forEach(btn => {
+            const isSel = btn.dataset.nextTire === nextPitTire;
+            btn.classList.toggle('ring-2', isSel);
+            btn.classList.toggle('ring-yellow-300', isSel);
+            btn.classList.toggle('opacity-75', !isSel);
+        });
+    }
+
+    function toggleAutoPlay() {
+        autoPlayEnabled = !autoPlayEnabled;
+        const btn = document.getElementById('autoPlayBtn');
+        if (autoPlayEnabled) {
+            btn.textContent = '🤖 AUTO: ON';
+            btn.classList.remove('bg-slate-800', 'text-white');
+            btn.classList.add('bg-emerald-400', 'text-black');
+        } else {
+            btn.textContent = '🤖 AUTO: OFF';
+            btn.classList.add('bg-slate-800', 'text-white');
+            btn.classList.remove('bg-emerald-400', 'text-black');
+        }
+    }
+
+    function triggerSuper(racer) {
+        if (!racer || racer.superCharge < 100 || racer.superActiveTimer > 0) return;
+        racer.superCharge = 0;
+        racer.superActiveTimer = 3.2;
+        racer.boostTimer = Math.max(racer.boostTimer, 2.4);
+        if (racer.isPlayer) sound.superPower();
+
+        const drv = racer.driver;
+        addFloatingText(racer.x, racer.y - 45, `${drv.superName}!`, '#facc15');
+
+        if (drv.superType === 'stealth') {
+            racer.stealthTimer = 3.5;
+        } else if (drv.superType === 'tire_save') {
+            racer.tireWear = Math.min(100, racer.tireWear + 16);
+            addFloatingText(racer.x, racer.y - 68, '+16% TIRE LIFE!', '#4ade80');
+        } else if (drv.superType === 'slam') {
+            // Knock away nearby rivals
+            racers.forEach(other => {
+                if (other !== racer && Math.hypot(other.x - racer.x, other.y - racer.y) < 190) {
+                    other.spinTimer = 1.0;
+                    other.speed *= 0.55;
+                    addFloatingText(other.x, other.y - 30, 'SLAMMED!', '#ef4444');
+                }
+            });
+        } else if (drv.superType === 'hazard') {
+            // Drop 3 cactus/poison hazards behind
+            for (let i = -1; i <= 1; i++) {
+                const spreadAngle = racer.angle + Math.PI + i * 0.35;
+                hazardSpikes.push({
+                    x: racer.x + Math.cos(spreadAngle) * 55,
+                    y: racer.y + Math.sin(spreadAngle) * 55,
+                    owner: racer,
+                    life: 10
+                });
+            }
+        }
+    }
+
+    // Keyboard Event Listeners
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+
+        if (e.code === 'KeyA' || e.code === 'Space') {
+            if (activePitStopRacer && activePitStopRacer.isPlayer) {
+                pitStopProgress = Math.min(100, pitStopProgress + 16);
+                sound.wheelGun();
+            } else if (racers[0]) {
+                triggerSuper(racers[0]);
+            }
+        } else if (e.code === 'KeyE') {
+            cycleERSMode();
+        } else if (e.code === 'KeyP') {
+            togglePitCall();
+        } else if (e.code === 'KeyO') {
+            toggleAutoPlay();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+    });
+
+    // HUD Button Listeners
+    document.getElementById('hudSuperBtn').addEventListener('click', () => {
+        sound.init();
+        if (racers[0]) triggerSuper(racers[0]);
+    });
+
+    document.querySelectorAll('.ers-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            sound.init();
+            setERSMode(btn.dataset.ers);
+        });
+    });
+
+    document.getElementById('pitCallBtn').addEventListener('click', () => {
+        sound.init();
+        togglePitCall();
+    });
+
+    document.querySelectorAll('.next-tire-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            sound.init();
+            nextPitTire = btn.dataset.nextTire;
+            updateNextTireUI();
+            if (!pitCallActive) togglePitCall(true);
+        });
+    });
+
+    document.getElementById('autoPlayBtn').addEventListener('click', () => {
+        sound.init();
+        toggleAutoPlay();
+    });
+
+    document.getElementById('pitBoltBtn').addEventListener('click', () => {
+        sound.init();
+        if (activePitStopRacer && activePitStopRacer.isPlayer) {
+            pitStopProgress = Math.min(100, pitStopProgress + 18);
+            sound.wheelGun();
+        }
+    });
+
+    // =========================================================================
+    // 8. GARAGE MODAL UI BUILDER
+    // =========================================================================
+    function buildDriverSelectionUI() {
+        const grid = document.getElementById('driverGrid');
+        grid.innerHTML = '';
+
+        const filtered = DRIVERS.filter(d => rosterFilter === 'all' || d.category === rosterFilter);
+        filtered.forEach(drv => {
+            const card = document.createElement('button');
+            const isSelected = drv.id === selectedDriverId;
+            card.className = `p-2 rounded-2xl border-2 text-left transition flex flex-col items-center ${
+                isSelected
+                    ? 'bg-indigo-800 border-yellow-400 ring-2 ring-yellow-300 scale-[1.02]'
+                    : 'bg-slate-800/90 border-black hover:bg-slate-700'
+            }`;
+
+            const cvs = document.createElement('canvas');
+            cvs.width = 52;
+            cvs.height = 52;
+            cvs.className = 'rounded-xl border-2 border-black mb-1';
+            drawDriverPortrait(cvs.getContext('2d'), drv, 52);
+
+            const badge = document.createElement('span');
+            badge.className = `text-[9px] font-black px-1.5 py-0.2 rounded ${
+                drv.category === 'f1' ? 'bg-red-600 text-white' : 'bg-amber-400 text-black'
+            }`;
+            badge.textContent = drv.category === 'f1' ? 'F1' : 'BRAWL';
+
+            const nameEl = document.createElement('div');
+            nameEl.className = 'font-black text-xs text-white mt-0.5 truncate max-w-full';
+            nameEl.textContent = drv.name;
+
+            card.appendChild(cvs);
+            card.appendChild(badge);
+            card.appendChild(nameEl);
+
+            card.addEventListener('click', () => {
+                selectedDriverId = drv.id;
+                buildDriverSelectionUI();
+                updateSelectedDriverDetails();
+            });
+            grid.appendChild(card);
+        });
+
+        // Build Starting Tire Cards
+        const tireGrid = document.getElementById('startTireGrid');
+        tireGrid.innerHTML = '';
+        Object.values(TIRE_COMPOUNDS).forEach(tire => {
+            const isSel = tire.id === selectedStartTire;
+            const tBtn = document.createElement('button');
+            tBtn.className = `p-2 rounded-xl border-2 text-left transition ${
+                isSel
+                    ? 'bg-slate-800 border-yellow-400 ring-2 ring-yellow-300'
+                    : 'bg-slate-900/90 border-black hover:bg-slate-800'
+            }`;
+            tBtn.innerHTML = `
+                <div class="flex items-center gap-1.5 font-black text-xs text-white">
+                    <span class="w-3 h-3 rounded-full border border-white inline-block" style="background:${tire.color}"></span>
+                    <span>${tire.name}</span>
+                </div>
+                <p class="text-[10px] text-slate-300 mt-0.5 leading-tight">${tire.desc}</p>
+            `;
+            tBtn.addEventListener('click', () => {
+                selectedStartTire = tire.id;
+                buildDriverSelectionUI();
+            });
+            tireGrid.appendChild(tBtn);
+        });
+
+        updateSelectedDriverDetails();
+    }
+
+    function updateSelectedDriverDetails() {
+        const drv = DRIVERS.find(d => d.id === selectedDriverId) || DRIVERS[0];
+        document.getElementById('detailName').textContent = drv.name;
+        const teamBadge = document.getElementById('detailTeamBadge');
+        teamBadge.textContent = drv.team;
+        teamBadge.style.backgroundColor = drv.primary;
+        document.getElementById('detailSuperName').textContent = `SUPER: ${drv.superName}`;
+        document.getElementById('detailDesc').textContent = drv.desc;
+
+        const pCanvas = document.getElementById('previewPortrait');
+        drawDriverPortrait(pCanvas.getContext('2d'), drv, 60);
+    }
+
+    document.querySelectorAll('.roster-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            rosterFilter = btn.dataset.filter;
+            document.querySelectorAll('.roster-filter-btn').forEach(b => {
+                const active = b.dataset.filter === rosterFilter;
+                b.classList.toggle('bg-yellow-400', active);
+                b.classList.toggle('text-black', active);
+                b.classList.toggle('text-indigo-200', !active);
+            });
+            buildDriverSelectionUI();
+        });
+    });
+
+    document.getElementById('startRaceBtn').addEventListener('click', () => {
+        sound.init();
+        document.getElementById('startModal').classList.add('hidden');
+        startRace();
+        gameState = 'RACING';
+        lastTimestamp = performance.now();
+    });
+
+    document.getElementById('openGarageBtn').addEventListener('click', () => {
+        sound.init();
+        gameState = 'MENU';
+        buildDriverSelectionUI();
+        document.getElementById('startModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeGarageBtn').addEventListener('click', () => {
+        document.getElementById('startModal').classList.add('hidden');
+        if (gameState === 'MENU') {
+            gameState = 'RACING';
+            lastTimestamp = performance.now();
+        }
+    });
+
+    document.getElementById('playAgainBtn').addEventListener('click', () => {
+        sound.init();
+        document.getElementById('finishModal').classList.add('hidden');
+        startRace();
+        gameState = 'RACING';
+        lastTimestamp = performance.now();
+    });
+
+    document.getElementById('openGarageFromFinishBtn').addEventListener('click', () => {
+        document.getElementById('finishModal').classList.add('hidden');
+        gameState = 'MENU';
+        buildDriverSelectionUI();
+        document.getElementById('startModal').classList.remove('hidden');
+    });
+
+    // =========================================================================
+    // 9. PHYSICS, WEATHER, ERS BATTERY, PIT STOP & AI AUTOPILOT SIMULATION
+    // =========================================================================
+    function addFloatingText(x, y, text, color = '#facc15') {
+        floatingTexts.push({ x, y, text, color, life: 1.25 });
+    }
+
+    function updateWeatherAndPitBlocker(dt) {
+        // Dynamic weather over the 6 laps: Rain rolls in on Lap 3 and clears on Lap 5
+        const leadLap = racers.reduce((maxL, r) => Math.max(maxL, r.lap), 1);
+        const shouldRain = (leadLap === 3 || leadLap === 4);
+
+        if (shouldRain && weatherState !== 'RAIN') {
+            weatherState = 'RAIN';
+            const p = racers[0];
+            if (p) addFloatingText(p.x, p.y - 60, '🌧️ RAIN STARTED! BOX FOR BLUE TIRES!', '#38bdf8');
+        } else if (!shouldRain && weatherState !== 'DRY') {
+            weatherState = 'DRY';
+            const p = racers[0];
+            if (p) addFloatingText(p.x, p.y - 60, '☀️ TRACK DRYING! SLICKS FASTER!', '#facc15');
+        }
+
+        const targetRain = weatherState === 'RAIN' ? 1 : 0;
+        rainIntensity += (targetRain - rainIntensity) * Math.min(1, dt * 1.5);
+
+        // Update raindrops
+        if (rainIntensity > 0.05) {
+            while (raindrops.length < 130) {
+                raindrops.push({
+                    x: (Math.random() - 0.5) * window.innerWidth,
+                    y: (Math.random() - 0.5) * window.innerHeight,
+                    len: 12 + Math.random() * 14,
+                    speed: 650 + Math.random() * 350
+                });
+            }
+            raindrops.forEach(drop => {
+                drop.x -= drop.speed * 0.25 * dt;
+                drop.y += drop.speed * dt;
+                if (drop.y > window.innerHeight * 0.5) {
+                    drop.y = -window.innerHeight * 0.5;
+                    drop.x = (Math.random() - 0.5) * window.innerWidth;
+                }
+            });
+        }
+
+        // Pit Exit Blocker Gate logic:
+        // Checks if a car is exiting pit lane while fast main-straight traffic is approaching the merge zone
+        let carNearPitExit = false;
+        let fastMainStraightTraffic = false;
+
+        racers.forEach(r => {
+            if (r.inPitLane && r.x > 640 && r.x < 940) {
+                carNearPitExit = true;
+            }
+            if (!r.inPitLane && r.x > 480 && r.x < 1120 && Math.abs(r.y - 650) < 150 && r.speed > 260) {
+                fastMainStraightTraffic = true;
+            }
+        });
+
+        // Also pulse a periodic safety check every few seconds so the blocker visibly operates
+        const periodicHold = (Math.floor(raceTime) % 14) < 3;
+        const shouldBlock = (carNearPitExit && fastMainStraightTraffic) || periodicHold;
+        pitBlockerReason = shouldBlock ? 'BLOCKED' : 'CLEAR';
+
+        const targetClose = shouldBlock ? 1 : 0;
+        pitBlockerClosedAmount += (targetClose - pitBlockerClosedAmount) * Math.min(1, dt * 6);
+    }
+
+    function computeAIControls(racer) {
+        const controls = {
+            throttle: 1,
+            brake: 0,
+            steer: 0,
+            drift: false
+        };
+
+        // Decide if AI wants to pit (wrong tire for rain/dry OR worn below 28%)
+        const wrongWet = weatherState === 'RAIN' && racer.tireCompound !== 'RAIN';
+        const wrongDry = weatherState === 'DRY' && racer.tireCompound === 'RAIN';
+        const lowTire = racer.tireWear < 28;
+
+        if (!racer.finished && racer.lap < TOTAL_LAPS && (wrongWet || wrongDry || lowTire)) {
+            racer.wantsPit = true;
+            if (racer.isPlayer && !pitCallActive) {
+                nextPitTire = weatherState === 'RAIN' ? 'RAIN' : (TOTAL_LAPS - racer.lap <= 2 ? 'SOFT' : 'MEDIUM');
+                togglePitCall(true);
+            }
+        } else if (racer.tireWear > 80 && !(wrongWet || wrongDry)) {
+            racer.wantsPit = false;
+            if (racer.isPlayer && pitCallActive) togglePitCall(false);
+        }
+
+        // AI ERS Battery management
+        if (racer.battery > 75 && racer.ersMode !== 'FAST') {
+            racer.ersMode = 'FAST';
+            if (racer.isPlayer) updateERSUI();
+        } else if (racer.battery < 22 && racer.ersMode !== 'SLOW') {
+            racer.ersMode = 'SLOW';
+            if (racer.isPlayer) updateERSUI();
+        } else if (racer.battery >= 35 && racer.battery <= 65 && racer.ersMode === 'SLOW') {
+            racer.ersMode = 'MED';
+            if (racer.isPlayer) updateERSUI();
+        }
+
+        // AI Super trigger
+        if (racer.superCharge >= 100 && !racer.inPitLane) {
+            triggerSuper(racer);
+        }
+
+        // Target waypoint selection: Pit Lane path vs Main Track spline
+        let targetX, targetY;
+        const nearPitEntry = racer.wantsPit && !racer.pitServicedThisStop &&
+                             racer.x > -1280 && racer.x < -760 && racer.y > 420;
+
+        if (racer.inPitLane || nearPitEntry) {
+            const myBox = PIT_LANE.boxes[racer.pitBoxIndex] || PIT_LANE.boxes[0];
+            if (!racer.pitServicedThisStop && racer.x < myBox.x - 12) {
+                targetX = myBox.x;
+                targetY = PIT_LANE.y;
+            } else if (!racer.pitServicedThisStop && Math.abs(racer.x - myBox.x) <= 18) {
+                targetX = myBox.x;
+                targetY = PIT_LANE.y;
+                controls.throttle = 0;
+                controls.brake = 1;
+            } else {
+                // Exit pit lane cleanly
+                targetX = racer.x < 860 ? 880 : 1120;
+                targetY = racer.x < 860 ? PIT_LANE.y : 650;
+            }
+        } else {
+            const info = getClosestTrackInfo(racer.x, racer.y);
+            const lookAhead = 14;
+            const targetSample = trackSamples[(info.index + lookAhead) % trackSamples.length];
+            const laneOffset = ((racer.index % 3) - 1) * 26;
+            targetX = targetSample.x + targetSample.nx * laneOffset;
+            targetY = targetSample.y + targetSample.ny * laneOffset;
+        }
+
+        const desiredAngle = Math.atan2(targetY - racer.y, targetX - racer.x);
+        let angleDiff = desiredAngle - racer.angle;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+        controls.steer = Math.max(-1, Math.min(1, angleDiff * 2.6));
+        if (!racer.inPitLane && Math.abs(angleDiff) > 0.42 && racer.speed > 320) {
+            controls.drift = true;
+        }
+        return controls;
+    }
+
+    function updateRacer(racer, dt) {
+        // 1. Handle active Pit Stop tire service
+        if (activePitStopRacer === racer) {
+            racer.speed = 0;
+            pitStopProgress += dt * 42; // ~2.4s automatic pit stop (faster if player taps A/Button!)
+            if (racer.isPlayer) {
+                document.getElementById('pitStopProgressBar').style.width = `${Math.min(100, pitStopProgress)}%`;
+            }
+            if (pitStopProgress >= 100) {
+                const chosenTire = racer.isPlayer
+                    ? nextPitTire
+                    : (weatherState === 'RAIN' ? 'RAIN' : (TOTAL_LAPS - racer.lap <= 2 ? 'SOFT' : 'MEDIUM'));
+
+                racer.tireCompound = chosenTire;
+                racer.tireWear = 100;
+                racer.wantsPit = false;
+                racer.pitServicedThisStop = true;
+                racer.boostTimer = 1.6;
+                activePitStopRacer = null;
+                pitStopProgress = 0;
+
+                if (racer.isPlayer) {
+                    pitCallActive = false;
+                    updatePitCallUI();
+                    document.getElementById('pitStopOverlay').classList.add('hidden');
+                    sound.boost();
+                    addFloatingText(racer.x, racer.y - 45, `FRESH ${chosenTire} TIRES!`, '#4ade80');
+                }
+            }
+            return;
+        }
+
+        // 2. Determine Controls (Player manual vs Auto-Play / AI)
+        let throttle = 0;
+        let brake = 0;
+        let steer = 0;
+        let driftInput = false;
+
+        if (racer.isPlayer && !autoPlayEnabled && !racer.finished) {
+            if (keys['ArrowUp'] || keys['KeyW']) throttle = 1;
+            if (keys['ArrowDown'] || keys['KeyS']) brake = 1;
+            if (keys['ArrowLeft']) steer -= 1;
+            if (keys['ArrowRight']) steer += 1;
+            if (keys['ShiftLeft'] || keys['ShiftRight']) driftInput = true;
+        } else {
+            const ai = computeAIControls(racer);
+            throttle = ai.throttle;
+            brake = ai.brake;
+            steer = ai.steer;
+            driftInput = ai.drift;
+        }
+
+        // 3. ERS Battery System update
+        const ersCfg = ERS_MODES[racer.ersMode] || ERS_MODES.MED;
+        racer.battery = Math.max(0, Math.min(100, racer.battery + ersCfg.deltaPerSec * dt));
+        if (racer.ersMode === 'FAST' && racer.battery <= 0.1) {
+            racer.ersMode = 'MED';
+            if (racer.isPlayer) {
+                updateERSUI();
+                addFloatingText(racer.x, racer.y - 40, 'BATTERY DEPLETED -> MED', '#38bdf8');
+            }
+        }
+
+        // 4. Timers & Spin Recovery
+        if (racer.boostTimer > 0) racer.boostTimer -= dt;
+        if (racer.superActiveTimer > 0) racer.superActiveTimer -= dt;
+        if (racer.stealthTimer > 0) racer.stealthTimer -= dt;
+        if (racer.spinTimer > 0) {
+            racer.spinTimer -= dt;
+            racer.angle += 7.5 * dt;
+            racer.speed *= 0.96;
+            racer.x += Math.cos(racer.angle) * racer.speed * dt;
+            racer.y += Math.sin(racer.angle) * racer.speed * dt;
+            return;
+        }
+
+        // 5. Tire Compound & Weather Grip/Speed Calculation
+        const tireCfg = TIRE_COMPOUNDS[racer.tireCompound] || TIRE_COMPOUNDS.MEDIUM;
+        const wearFactor = 0.72 + 0.28 * (racer.tireWear / 100);
+        let weatherGrip = 1.0;
+
+        if (rainIntensity > 0.25) {
+            weatherGrip = racer.tireCompound === 'RAIN'
+                ? tireCfg.wetGrip
+                : tireCfg.wetGrip * (1 - 0.25 * rainIntensity);
+        }
+
+        // Tire physical degradation while moving
+        if (Math.abs(racer.speed) > 40 && !racer.inPitLane) {
+            const dryRainPenalty = (weatherState === 'DRY' && racer.tireCompound === 'RAIN') ? 1.65 : 1.0;
+            const driftWearMult = racer.isDrifting ? 1.35 : 1.0;
+            racer.tireWear = Math.max(0, racer.tireWear - tireCfg.wearRate * dryRainPenalty * driftWearMult * dt);
+        }
+
+        // 6. Pit Lane Detection & Strict 25% Speed Limit
+        const wasInPit = racer.inPitLane;
+        racer.inPitLane = isPointInPitLane(racer.x, racer.y);
+        if (!racer.inPitLane && wasInPit) {
+            racer.pitServicedThisStop = false;
+        }
+
+        // Check if car pulls into its assigned Team Pit Box
+        if (racer.inPitLane && !racer.pitServicedThisStop && !activePitStopRacer) {
+            const myBox = PIT_LANE.boxes[racer.pitBoxIndex];
+            if (myBox && Math.hypot(racer.x - myBox.x, racer.y - myBox.y) < 36 &&
+                (racer.wantsPit || racer.isPlayer)) {
+                activePitStopRacer = racer;
+                pitStopProgress = 0;
+                if (racer.isPlayer) {
+                    const nextCfg = TIRE_COMPOUNDS[nextPitTire] || TIRE_COMPOUNDS.MEDIUM;
+                    document.getElementById('pitStopTireLabel').textContent = `FITTING NEW ${nextCfg.name} TIRES...`;
+                    document.getElementById('pitStopProgressBar').style.width = '0%';
+                    document.getElementById('pitStopOverlay').classList.remove('hidden');
+                }
+                return;
+            }
+        }
+
+        // 7. Compute Max Speed & Acceleration
+        const aiScale = racer.isPlayer ? 1.0 : racer.aiSkill;
+        let maxSpeed = racer.driver.topSpeed * tireCfg.speedMult * wearFactor * ersCfg.speedMult * aiScale;
+        if (racer.boostTimer > 0) maxSpeed *= 1.24;
+        if (racer.superActiveTimer > 0) maxSpeed *= 1.16;
+
+        // Off-track grass penalty (unless in Pit Lane!)
+        const trackInfo = getClosestTrackInfo(racer.x, racer.y);
+        const offTrack = !racer.inPitLane && trackInfo.dist > TRACK_HALF_WIDTH + 14;
+        if (offTrack) {
+            maxSpeed *= 0.62;
+        }
+
+        // Enforce 25% Pit Lane Speed Limit!
+        if (racer.inPitLane) {
+            maxSpeed = racer.driver.topSpeed * PIT_SPEED_RATIO;
+        }
+
+        // Pit Exit Blocker Gate Collision: stops cars from exiting when blocker is lowered!
+        if (racer.inPitLane && pitBlockerClosedAmount > 0.65 &&
+            racer.x > PIT_LANE.blockerX - 38 && racer.x < PIT_LANE.blockerX + 12) {
+            racer.x = PIT_LANE.blockerX - 38;
+            racer.speed = 0;
+            throttle = 0;
+            if (racer.isPlayer && Math.random() < 0.08) {
+                addFloatingText(racer.x, racer.y - 38, '🛑 PIT EXIT BLOCKED!', '#ef4444');
+            }
+        }
+
+        // 8. Steering & Arcade Drift Mechanics
+        const speedRatio = Math.min(1, Math.abs(racer.speed) / 220);
+        const gripSteer = racer.driver.handling * tireCfg.gripMult * weatherGrip;
+
+        if (driftInput && Math.abs(steer) > 0.1 && racer.speed > 230 && !racer.inPitLane) {
+            racer.isDrifting = true;
+            racer.driftCharge += dt;
+            racer.angle += steer * gripSteer * 1.28 * speedRatio * dt;
+            racer.superCharge = Math.min(100, racer.superCharge + 14 * dt);
+
+            if (Math.random() < 0.55) {
+                particles.push({
+                    x: racer.x - Math.cos(racer.angle) * 20,
+                    y: racer.y - Math.sin(racer.angle) * 20,
+                    vx: (Math.random() - 0.5) * 60,
+                    vy: (Math.random() - 0.5) * 60,
+                    life: 0.35,
+                    color: racer.driftCharge > 1.0 ? '#facc15' : '#38bdf8',
+                    size: 5
+                });
+            }
+        } else {
+            if (racer.isDrifting && racer.driftCharge > 0.85) {
+                // Release Drift Mini-Turbo!
+                racer.boostTimer = Math.max(racer.boostTimer, 1.15);
+                if (racer.isPlayer) {
+                    sound.boost();
+                    addFloatingText(racer.x, racer.y - 32, 'MINI-TURBO!', '#38bdf8');
+                }
+            }
+            racer.isDrifting = false;
+            racer.driftCharge = 0;
+            racer.angle += steer * gripSteer * speedRatio * dt;
+        }
+
+        // 9. Longitudinal Velocity Integration
+        const accel = 420 * wearFactor * weatherGrip;
+        if (throttle > 0) {
+            racer.speed += accel * throttle * dt;
+        } else if (brake > 0) {
+            if (racer.speed > 15) {
+                racer.speed -= 620 * brake * dt;
+            } else {
+                racer.speed -= 210 * brake * dt; // Reverse gear
+            }
+        } else {
+            racer.speed *= Math.pow(0.28, dt);
+        }
+
+        // Clamp speed (including strict 25% limit inside pit lane)
+        if (racer.speed > maxSpeed) {
+            racer.speed += (maxSpeed - racer.speed) * Math.min(1, dt * 8);
+        }
+        racer.speed = Math.max(-140, racer.speed);
+
+        racer.x += Math.cos(racer.angle) * racer.speed * dt;
+        racer.y += Math.sin(racer.angle) * racer.speed * dt;
+
+        // Rain water spray particles
+        if (rainIntensity > 0.3 && Math.abs(racer.speed) > 150 && Math.random() < 0.45) {
+            particles.push({
+                x: racer.x - Math.cos(racer.angle) * 22,
+                y: racer.y - Math.sin(racer.angle) * 22,
+                vx: (Math.random() - 0.5) * 50,
+                vy: (Math.random() - 0.5) * 50,
+                life: 0.3,
+                color: 'rgba(186, 230, 253, 0.75)',
+                size: 4
+            });
+        }
+
+        // Passive Super charge over time
+        racer.superCharge = Math.min(100, racer.superCharge + 3.2 * dt);
+
+        // 10. Pickups (Power Cubes, DRS Boost Pads, Hazard Spikes)
+        powerCubes.forEach(cube => {
+            if (cube.respawnTimer > 0) return;
+            if (Math.hypot(racer.x - cube.x, racer.y - cube.y) < 38) {
+                cube.respawnTimer = 7;
+                racer.superCharge = Math.min(100, racer.superCharge + 35);
+                racer.battery = Math.min(100, racer.battery + 15);
+                racer.boostTimer = Math.max(racer.boostTimer, 0.85);
+                if (racer.isPlayer) {
+                    sound.pickup();
+                    addFloatingText(racer.x, racer.y - 35, '+35% SUPER & +15% ERS!', '#4ade80');
+                }
+            }
+        });
+
+        boostPads.forEach(pad => {
+            if (Math.hypot(racer.x - pad.x, racer.y - pad.y) < 42 && racer.boostTimer < 0.7) {
+                racer.boostTimer = 1.3;
+                if (racer.isPlayer) {
+                    sound.boost();
+                    addFloatingText(racer.x, racer.y - 35, 'DRS BOOST!', '#38bdf8');
+                }
+            }
+        });
+
+        hazardSpikes.forEach(hz => {
+            if (hz.life > 0 && hz.owner !== racer && racer.stealthTimer <= 0 &&
+                Math.hypot(racer.x - hz.x, racer.y - hz.y) < 32) {
+                hz.life = 0;
+                racer.spinTimer = 0.85;
+                racer.speed *= 0.5;
+                if (racer.isPlayer) addFloatingText(racer.x, racer.y - 35, 'HIT SPIKES!', '#ef4444');
+            }
+        });
+
+        // 11. 6-Lap Progress & Finish Check
+        const updatedInfo = getClosestTrackInfo(racer.x, racer.y);
+        const N = trackSamples.length;
+        const deltaIdx = updatedInfo.index - racer.maxProgressIdx;
+
+        // Forward wrap around Start/Finish line
+        if (deltaIdx < -N * 0.65 && racer.maxProgressIdx > N * 0.75) {
+            if (!racer.finished) {
+                if (racer.lap < TOTAL_LAPS) {
+                    racer.lap++;
+                    if (racer.isPlayer) {
+                        sound.lap();
+                        const lapMsg = racer.lap === TOTAL_LAPS ? 'FINAL LAP (6/6)!' : `LAP ${racer.lap} / ${TOTAL_LAPS}`;
+                        addFloatingText(racer.x, racer.y - 50, lapMsg, '#facc15');
+                    }
+                } else {
+                    racer.finished = true;
+                    racer.finishTime = raceTime;
+                    if (racer.isPlayer) {
+                        finishPlayerRace();
+                    }
+                }
+            }
+            racer.maxProgressIdx = updatedInfo.index;
+        } else if (deltaIdx > 0 && deltaIdx < N * 0.35) {
+            racer.maxProgressIdx = updatedInfo.index;
+        }
+
+        racer.totalProgress = (racer.lap - 1) * N + racer.maxProgressIdx;
+    }
+
+    function resolveCarCollisions() {
+        for (let i = 0; i < racers.length; i++) {
+            for (let j = i + 1; j < racers.length; j++) {
+                const a = racers[i];
+                const b = racers[j];
+                if (a.stealthTimer > 0 || b.stealthTimer > 0) continue;
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = 34;
+                if (dist > 0 && dist < minDist) {
+                    const overlap = (minDist - dist) * 0.5;
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    a.x -= nx * overlap;
+                    a.y -= ny * overlap;
+                    b.x += nx * overlap;
+                    b.y += ny * overlap;
+                }
+            }
+        }
+    }
+
+    function finishPlayerRace() {
+        gameState = 'FINISHED';
+        const sorted = [...racers].sort((a, b) => b.totalProgress - a.totalProgress);
+        const playerRank = sorted.findIndex(r => r.isPlayer) + 1;
+        const suffixes = ['st', 'nd', 'rd'];
+        const suf = suffixes[playerRank - 1] || 'th';
+
+        document.getElementById('finishTitle').textContent = `${playerRank}${suf} PLACE!`;
+        document.getElementById('finishSubtitle').textContent =
+            playerRank === 1
+                ? `${racers[0].driver.name} wins the 6-Lap Starr Park F1 Grand Prix!`
+                : `${racers[0].driver.name} finished ${playerRank}${suf} after 6 intense laps!`;
+
+        const list = document.getElementById('standingsList');
+        list.innerHTML = sorted.map((r, idx) => `
+            <div class="flex items-center justify-between px-3 py-1.5 rounded-xl ${r.isPlayer ? 'bg-yellow-400/20 border border-yellow-400' : 'bg-slate-900'}">
+                <div class="flex items-center gap-2">
+                    <span class="font-black text-xs text-yellow-400 w-6">#${idx + 1}</span>
+                    <span class="font-black text-xs text-white">${r.driver.name}</span>
+                    <span class="text-[10px] font-bold text-slate-400">${r.driver.team}</span>
+                </div>
+                <span class="text-[10px] font-black px-2 py-0.5 rounded bg-slate-800 text-cyan-300">${r.tireCompound}</span>
+            </div>
+        `).join('');
+
+        document.getElementById('finishModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 10. HUD UPDATER
+    // =========================================================================
+    function updateHUD() {
+        const player = racers[0];
+        if (!player) return;
+
+        const sorted = [...racers].sort((a, b) => b.totalProgress - a.totalProgress);
+        const rank = sorted.findIndex(r => r.isPlayer) + 1;
+        const suffixes = ['st', 'nd', 'rd'];
+        document.getElementById('hudPos').textContent = `${rank}${suffixes[rank - 1] || 'th'}`;
+        document.getElementById('hudLap').textContent = `${player.lap} / ${TOTAL_LAPS}`;
+
+        // Weather HUD
+        const wBadge = document.getElementById('hudWeatherBadge');
+        if (weatherState === 'RAIN') {
+            wBadge.className = 'bg-blue-600 text-white px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-1 text-[11px] font-black animate-pulse';
+            document.getElementById('hudWeatherIcon').textContent = '🌧️';
+            document.getElementById('hudWeatherText').textContent = 'RAINY';
+        } else {
+            wBadge.className = 'bg-sky-500/90 text-white px-2.5 py-1 rounded-xl border-2 border-black shadow flex items-center gap-1 text-[11px] font-black';
+            document.getElementById('hudWeatherIcon').textContent = '☀️';
+            document.getElementById('hudWeatherText').textContent = 'DRY';
+        }
+
+        // Tire Compound & Wear HUD
+        const tireCfg = TIRE_COMPOUNDS[player.tireCompound] || TIRE_COMPOUNDS.MEDIUM;
+        document.getElementById('hudTireDot').style.backgroundColor = tireCfg.color;
+        document.getElementById('hudTireName').textContent = tireCfg.short;
+        const wearEl = document.getElementById('hudTireWear');
+        wearEl.textContent = `${Math.ceil(player.tireWear)}%`;
+        wearEl.className = player.tireWear > 45 ? 'text-emerald-400' : (player.tireWear > 22 ? 'text-yellow-300' : 'text-red-400');
+
+        // Super Gauge HUD
+        const supPct = Math.floor(player.superCharge);
+        document.getElementById('hudSuperBar').style.width = `${supPct}%`;
+        document.getElementById('hudSuperPct').textContent = `${supPct}%`;
+        const supBtn = document.getElementById('hudSuperBtn');
+        supBtn.classList.toggle('ring-2', supPct >= 100);
+        supBtn.classList.toggle('ring-yellow-300', supPct >= 100);
+
+        // ERS Battery HUD
+        document.getElementById('hudBatteryPct').textContent = `${Math.ceil(player.battery)}%`;
+
+        // Pit Limiter Alert & Speedometer
+        document.getElementById('pitLimiterBanner').classList.toggle('hidden', !player.inPitLane);
+        document.getElementById('hudDriverName').textContent = player.driver.name;
+        const kmh = Math.round(Math.abs(player.speed) * 0.62);
+        document.getElementById('hudSpeed').textContent = player.inPitLane ? `${kmh} KM/H (25% LIMIT)` : `${kmh} KM/H`;
+    }
+
+    // =========================================================================
+    // 11. WORLD & TRACK RENDERING
+    // =========================================================================
+    function drawCircuit() {
+        // 1. Starr Park Grass Infield & Run-off
+        ctx.fillStyle = weatherState === 'RAIN' ? '#14532d' : '#16a34a';
+        ctx.fillRect(-3500, -2500, 7000, 5000);
+
+        // Subtle grass grid stripes
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 2;
+        for (let gx = -2400; gx <= 2400; gx += 200) {
+            ctx.beginPath();
+            ctx.moveTo(gx, -1800);
+            ctx.lineTo(gx, 1800);
+            ctx.stroke();
+        }
+
+        // 2. Red & White F1 Curbs
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        trackSamples.forEach((s, i) => (i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y)));
+        ctx.closePath();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 28;
+        ctx.stroke();
+
+        ctx.setLineDash([34, 34]);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2 + 28;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 3. Main F1 Asphalt Surface (darkens when wet!)
+        ctx.beginPath();
+        trackSamples.forEach((s, i) => (i === 0 ? ctx.moveTo(s.x, s.y) : ctx.lineTo(s.x, s.y)));
+        ctx.closePath();
+        ctx.strokeStyle = rainIntensity > 0.25 ? '#1e293b' : '#334155';
+        ctx.lineWidth = TRACK_HALF_WIDTH * 2;
+        ctx.stroke();
+
+        // Wet specular sheen in rain
+        if (rainIntensity > 0.2) {
+            ctx.strokeStyle = `rgba(125, 211, 252, ${0.14 * rainIntensity})`;
+            ctx.lineWidth = TRACK_HALF_WIDTH * 1.1;
+            ctx.stroke();
+        }
+
+        // Racing Line Center Dashed Guide
+        ctx.setLineDash([28, 38]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 4. Parallel F1 Pit Lane + Entry/Exit Chutes
+        ctx.beginPath();
+        ctx.moveTo(-1060, 690);
+        ctx.lineTo(-820, PIT_LANE.y);
+        ctx.lineTo(860, PIT_LANE.y);
+        ctx.lineTo(1040, 690);
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = PIT_LANE.halfWidth * 2 + 12;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = PIT_LANE.halfWidth * 2;
+        ctx.stroke();
+
+        // Pit Wall Divider between Main Straight and Pit Lane
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(-810, 795, 1660, 16);
+        ctx.fillStyle = '#ef4444';
+        for (let wx = -800; wx < 840; wx += 80) {
+            ctx.fillRect(wx, 795, 40, 16);
+        }
+
+        // Pit Entry & 25% Speed Limit Markings
+        ctx.fillStyle = '#facc15';
+        ctx.font = '900 16px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('PIT ENTRY 25% LIMIT', -840, 845);
+
+        // 5. Individual Team Pit Boxes (8 Separate Team Stalls!)
+        PIT_LANE.boxes.forEach(box => {
+            const isYours = box.isPlayerBox;
+            ctx.save();
+            ctx.translate(box.x, box.y);
+
+            // Pit Box Stall Rectangle
+            ctx.fillStyle = isYours ? 'rgba(250, 204, 21, 0.25)' : 'rgba(15, 23, 42, 0.45)';
+            ctx.fillRect(-52, -32, 104, 64);
+
+            ctx.lineWidth = isYours ? 4 : 2.5;
+            ctx.strokeStyle = isYours ? '#facc15' : box.driver.primary;
+            ctx.strokeRect(-52, -32, 104, 64);
+
+            // Team Garage Tent above Pit Lane
+            ctx.fillStyle = box.driver.primary;
+            ctx.fillRect(-56, 48, 112, 34);
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-56, 48, 112, 34);
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '900 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(box.driver.name, 0, 69);
+
+            if (isYours) {
+                ctx.fillStyle = '#facc15';
+                ctx.font = '900 12px Inter, sans-serif';
+                ctx.fillText('▼ YOUR PIT BOX ▼', 0, -38);
+            }
+            ctx.restore();
+        });
+
+        // 6. Pit Exit Blocker Gate & Signal Light
+        ctx.save();
+        ctx.translate(PIT_LANE.blockerX, PIT_LANE.y);
+
+        // Blocker Post
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-10, -54, 20, 20);
+
+        // Signal Light (Red when blocked, Green when clear)
+        ctx.fillStyle = pitBlockerReason === 'BLOCKED' ? '#ef4444' : '#22c55e';
+        ctx.beginPath();
+        ctx.arc(0, -44, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Animated Red/White Blocker Arm swinging across the Pit Exit
+        const armLength = 84 * pitBlockerClosedAmount;
+        if (armLength > 4) {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-5, -34, 10, armLength);
+            ctx.fillStyle = '#ffffff';
+            for (let by = -30; by < -34 + armLength - 8; by += 18) {
+                ctx.fillRect(-5, by, 10, 9);
+            }
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-5, -34, 10, armLength);
+        }
+
+        ctx.fillStyle = pitBlockerReason === 'BLOCKED' ? '#fca5a5' : '#86efac';
+        ctx.font = '900 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`PIT EXIT: ${pitBlockerReason}`, 0, -60);
+        ctx.restore();
+
+        // 7. Checkered Start / Finish Line at x = -350, y = 650
+        const sfX = -350;
+        const sfY = 650;
+        const rows = 12;
+        const cols = 3;
+        const sqSize = (TRACK_HALF_WIDTH * 2) / rows;
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                ctx.fillStyle = (r + c) % 2 === 0 ? '#ffffff' : '#0f172a';
+                ctx.fillRect(sfX - 18 + c * 12, sfY - TRACK_HALF_WIDTH + r * sqSize, 12, sqSize);
+            }
+        }
+    }
+
+    function drawPropsAndRacers() {
+        // DRS Boost Pads
+        boostPads.forEach(pad => {
+            ctx.save();
+            ctx.translate(pad.x, pad.y);
+            ctx.rotate(pad.angle);
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(-22, -16, 44, 32);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-22, -16, 44, 32);
+            ctx.fillStyle = '#facc15';
+            ctx.font = '900 16px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('>>>', 0, 6);
+            ctx.restore();
+        });
+
+        // Brawl Power Cubes
+        powerCubes.forEach(cube => {
+            if (cube.respawnTimer > 0) return;
+            const pulse = 1 + Math.sin(raceTime * 6) * 0.08;
+            ctx.save();
+            ctx.translate(cube.x, cube.y);
+            ctx.scale(pulse, pulse);
+            ctx.fillStyle = '#22c55e';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.roundRect(-15, -15, 30, 30, 6);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#facc15';
+            ctx.font = '900 14px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('⚡', 0, 5);
+            ctx.restore();
+        });
+
+        // Hazard Spikes
+        hazardSpikes.forEach(hz => {
+            if (hz.life <= 0) return;
+            ctx.save();
+            ctx.translate(hz.x, hz.y);
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+        });
+
+        // Formula 1 Cars
+        racers.forEach(r => {
+            ctx.save();
+            ctx.translate(r.x, r.y);
+            if (r.stealthTimer > 0) ctx.globalAlpha = 0.45;
+
+            ctx.save();
+            ctx.rotate(r.angle);
+
+            const tireColor = (TIRE_COMPOUNDS[r.tireCompound] || TIRE_COMPOUNDS.MEDIUM).color;
+
+            // 4 Open-Wheel F1 Tires with Compound Sidewall Color
+            const wheelPositions = [
+                { x: 14, y: -15 }, { x: 14, y: 15 },
+                { x: -14, y: -16 }, { x: -14, y: 16 }
+            ];
+            wheelPositions.forEach(wp => {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(wp.x - 6, wp.y - 4, 12, 8);
+                ctx.strokeStyle = tireColor;
+                ctx.lineWidth = 2;
+                ctx.strokeRect(wp.x - 6, wp.y - 4, 12, 8);
+            });
+
+            // Rear Wing
+            ctx.fillStyle = r.driver.secondary;
+            ctx.fillRect(-26, -13, 7, 26);
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-26, -13, 7, 26);
+
+            // F1 Monocoque Chassis
+            ctx.fillStyle = r.driver.primary;
+            ctx.beginPath();
+            ctx.moveTo(28, 0);
+            ctx.lineTo(10, -10);
+            ctx.lineTo(-20, -11);
+            ctx.lineTo(-20, 11);
+            ctx.lineTo(10, 10);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Front Wing
+            ctx.fillStyle = r.driver.secondary;
+            ctx.fillRect(21, -14, 6, 28);
+            ctx.strokeRect(21, -14, 6, 28);
+
+            // Driver Helmet in Cockpit
+            ctx.fillStyle = r.driver.accent;
+            ctx.beginPath();
+            ctx.arc(-2, 0, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Boost / Super Flame
+            if (r.boostTimer > 0 || r.superActiveTimer > 0) {
+                ctx.fillStyle = r.superActiveTimer > 0 ? '#facc15' : '#38bdf8';
+                ctx.beginPath();
+                ctx.moveTo(-26, -5);
+                ctx.lineTo(-42 - Math.random() * 14, 0);
+                ctx.lineTo(-26, 5);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+
+            // Driver Name Tag above Car
+            ctx.fillStyle = r.isPlayer ? '#facc15' : '#ffffff';
+            ctx.font = '900 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(r.driver.name, 0, -25);
+
+            ctx.restore();
+        });
+
+        // Particles
+        particles.forEach(p => {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Floating Callouts
+        floatingTexts.forEach(ft => {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, ft.life);
+            ctx.font = '900 15px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 4;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+            ctx.restore();
+        });
+    }
+
+    function drawRainOverlayAndMinimap() {
+        // Screen-space Rain Streaks
+        if (rainIntensity > 0.05) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(186, 230, 253, ${0.48 * rainIntensity})`;
+            ctx.lineWidth = 1.6;
+            const cx = canvas.width * 0.5;
+            const cy = canvas.height * 0.5;
+            raindrops.forEach(drop => {
+                ctx.beginPath();
+                ctx.moveTo(cx + drop.x, cy + drop.y);
+                ctx.lineTo(cx + drop.x - drop.len * 0.25, cy + drop.y + drop.len);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        // Compact Circuit Minimap (Top-Right below HUD on desktop/tablet)
+        if (canvas.width >= 640 && trackSamples.length > 0) {
+            const mapW = 140;
+            const mapH = 92;
+            const mapX = canvas.width - mapW - 14;
+            const mapY = 92;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(mapX, mapY, mapW, mapH, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            const scale = 0.036;
+            const offsetX = mapX + mapW * 0.5;
+            const offsetY = mapY + mapH * 0.5;
+
+            ctx.beginPath();
+            trackSamples.forEach((s, i) => {
+                const px = offsetX + s.x * scale;
+                const py = offsetY + s.y * scale;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            racers.forEach(r => {
+                ctx.fillStyle = r.isPlayer ? '#facc15' : r.driver.primary;
+                ctx.beginPath();
+                ctx.arc(offsetX + r.x * scale, offsetY + r.y * scale, r.isPlayer ? 4.5 : 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+    }
+
+    // =========================================================================
+    // 12. MAIN ANIMATION LOOP & PREVIEW FOCUS/RESIZE HANDLING
+    // =========================================================================
+    function resizeCanvas() {
+        const w = window.innerWidth || document.documentElement.clientWidth || 800;
+        const h = window.innerHeight || document.documentElement.clientHeight || 600;
+        if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+        }
+    }
+
+    function gameLoop(timestamp) {
+        const rawDt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+        const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+        if (gameState === 'RACING') {
+            raceTime += dt;
+            updateWeatherAndPitBlocker(dt);
+
+            // Respawn Power Cubes & decay hazards/particles
+            powerCubes.forEach(c => { if (c.respawnTimer > 0) c.respawnTimer -= dt; });
+            hazardSpikes.forEach(h => { if (h.life > 0) h.life -= dt; });
+            particles = particles.filter(p => {
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt;
+                return p.life > 0;
+            });
+            floatingTexts = floatingTexts.filter(ft => {
+                ft.y -= 28 * dt;
+                ft.life -= dt;
+                return ft.life > 0;
+            });
+
+            racers.forEach(r => updateRacer(r, dt));
+            resolveCarCollisions();
+            updateHUD();
+        }
+
+        // Smooth camera follow on Player
+        const player = racers[0];
+        if (player) {
+            camera.x += (player.x - camera.x) * Math.min(1, dt * 8);
+            camera.y += (player.y - camera.y) * Math.min(1, dt * 8);
+            const targetZoom = canvas.width < 640 ? 0.62 : 0.78;
+            camera.zoom += (targetZoom - camera.zoom) * Math.min(1, dt * 5);
+        }
+
+        // Render Frame
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.save();
+        ctx.translate(canvas.width * 0.5, canvas.height * 0.5);
+        ctx.scale(camera.zoom, camera.zoom);
+        ctx.translate(-camera.x, -camera.y);
+
+        drawCircuit();
+        drawPropsAndRacers();
+        ctx.restore();
+
+        drawRainOverlayAndMinimap();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+        resizeCanvas();
+        buildDriverSelectionUI();
+        startRace();
+        gameState = 'RACING';
+        lastTimestamp = performance.now();
+
+        function focusGameSurface() {
+            try {
+                window.focus();
+                document.body.setAttribute('tabindex', '0');
+                document.body.focus({ preventScroll: true });
+                canvas.setAttribute('tabindex', '0');
+                canvas.style.outline = 'none';
+                canvas.focus({ preventScroll: true });
+            } catch (err) {}
+            const prompt = document.getElementById('focusPromptBanner');
+            if (prompt && document.hasFocus()) {
+                prompt.classList.add('hidden');
+            }
+        }
+
+        focusGameSurface();
+
+        // Toggle visibility of the on-screen Preview / iPad controller
+        const previewControls = document.getElementById('previewControls');
+        const toggleControlsBtn = document.getElementById('toggleControlsBtn');
+        let showPreviewPad = true;
+        toggleControlsBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showPreviewPad = !showPreviewPad;
+            previewControls.classList.toggle('hidden', !showPreviewPad);
+            toggleControlsBtn.textContent = showPreviewPad ? '🎮 PAD: ON' : '🎮 PAD: OFF';
+            focusGameSurface();
+        });
+
+        // Wire mouse & touch pointer events on all arcade control buttons
+        document.querySelectorAll('.arcade-ctrl-btn').forEach((btn) => {
+            const code = btn.dataset.code;
+            const key = btn.dataset.key;
+            const isHold = btn.dataset.hold === 'true';
+
+            const pressInput = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                focusGameSurface();
+                sound.init();
+                try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+                btn.classList.add('ring-4', 'ring-yellow-300', 'scale-95');
+
+                keys[code] = true;
+                window.dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true }));
+
+                if (!isHold) {
+                    setTimeout(() => releaseInput(), 120);
+                }
+            };
+
+            const releaseInput = (e) => {
+                if (e) e.preventDefault();
+                btn.classList.remove('ring-4', 'ring-yellow-300', 'scale-95');
+                keys[code] = false;
+                window.dispatchEvent(new KeyboardEvent('keyup', { code, key, bubbles: true }));
+            };
+
+            btn.addEventListener('pointerdown', pressInput);
+            if (isHold) {
+                btn.addEventListener('pointerup', releaseInput);
+                btn.addEventListener('pointercancel', releaseInput);
+                btn.addEventListener('pointerleave', releaseInput);
+            }
+        });
+
+        // Observe viewport size changes when Preview pane opens/resizes
+        if (typeof ResizeObserver !== 'undefined') {
+            const ro = new ResizeObserver(() => resizeCanvas());
+            ro.observe(document.documentElement);
+            ro.observe(document.body);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Unlock audio & focus on first interaction
+        const unlockInteraction = () => {
+            sound.init();
+            focusGameSurface();
+            const prompt = document.getElementById('focusPromptBanner');
+            if (prompt) prompt.classList.add('hidden');
+        };
+        document.addEventListener('pointerdown', unlockInteraction);
+        window.addEventListener('keydown', unlockInteraction);
+        document.getElementById('focusPromptBanner').addEventListener('click', unlockInteraction);
+
+        const safeLoop = (ts) => {
+            resizeCanvas();
+            try {
+                gameLoop(ts);
+            } catch (err) {
+                lastTimestamp = performance.now();
+                requestAnimationFrame(safeLoop);
+            }
+        };
+
+        requestAnimationFrame(safeLoop);
+    };
+    </script>
+</body>
+</html>
